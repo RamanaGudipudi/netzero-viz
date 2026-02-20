@@ -1,0 +1,94 @@
+# Licence
+
+## Visualisation & Documentation
+
+**Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)**
+
+Copyright © 2026 Foundation for Planetary Action. All rights reserved.
+
+This work — including the "AI's Net-Zero Challenge: From Mine to Model" value chain
+visualisation, associated documentation, and supporting materials — is licensed under
+the Creative Commons Attribution-NonCommercial 4.0 International Licence.
+
+**You are free to:**
+- **Share** — copy and redistribute the material in any medium or format
+- **Adapt** — remix, transform, and build upon the material
+
+**Under the following terms:**
+- **Attribution** — You must give appropriate credit to the Foundation for Planetary
+  Action, provide a link to this licence, and indicate if changes were made. You may
+  do so in any reasonable manner, but not in any way that suggests the licensor
+  endorses you or your use.
+- **NonCommercial** — You may not use the material for commercial purposes without
+  explicit written permission from the Foundation for Planetary Action.
+
+Full licence text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+---
+
+## Proprietary Methodology Notice
+
+The following elements constitute proprietary intellectual property of the
+**Foundation for Planetary Action** and are **NOT covered** by the CC BY-NC 4.0
+licence above. All rights are reserved.
+
+### CLARITY — COMPASS — CATALYST Framework
+
+The CLARITY/COMPASS/CATALYST scientific methodology, including:
+
+- The three-component framework for AI infrastructure lifecycle emissions measurement,
+  decarbonisation pathway modelling, and residual emissions verification
+- Associated emission factor harmonisation algorithms and databases
+- Decomposition methodologies for separating genuine decarbonisation from accounting
+  manipulation
+- AI-specific LCA emission factor libraries for advanced semiconductor nodes
+  (3nm, 2nm and below), HBM memory, chiplet packaging and data centre operations
+- IPCC-aligned decarbonisation pathway models incorporating Jevons Paradox,
+  critical mineral constraints and Koomey learning curves
+- Gaming detection frameworks and progress verification methodologies
+
+**Commercial use**, implementation, licensing or derivative works based on the above
+methodology require a separate written licence agreement with the Foundation for
+Planetary Action.
+
+For licensing enquiries: contact@foundationforplanetaryaction.org
+
+---
+
+## Academic Citation
+
+If you use or reference this work in academic publications, please cite:
+
+> Gudipudi, R., Weissgerber, M., & Kropp, J. (2025). *A scientific framework for
+> measuring, reducing and verifying AI infrastructure emissions*.
+> Nature Sustainability (under review).
+
+And attribute the visualisation as:
+
+> Foundation for Planetary Action (2026). *AI's Net-Zero Challenge: From Mine to
+> Model — Value Chain Emissions Visualisation* [Interactive HTML].
+> https://github.com/foundationforplanetaryaction/ai-value-chain
+> Licensed under CC BY-NC 4.0.
+
+---
+
+## Data Sources
+
+This visualisation incorporates data and findings from the following sources,
+each of which retains its own copyright and licence:
+
+| Source | Reference |
+|---|---|
+| IEA Energy and AI | IEA (2025). Energy and AI. International Energy Agency. |
+| imec.netzero | imec (2025). Semiconductor sustainability benchmarking. |
+| Interface EU | Interface EU (2025). Fluorinated gas emissions in semiconductor manufacturing. |
+| Microsoft ESR | Microsoft (2025). Environmental Sustainability Report 2025. |
+| Google ESR | Google (2024). Environmental Report 2024. |
+| Luccioni et al. | Luccioni, A. et al. (2025). ACM FAccT. Measuring AI energy consumption. |
+| IPCC GHG Guidelines | IPCC (2006/2019). Guidelines for National Greenhouse Gas Inventories. |
+| FP Analytics | FP Analytics (2025). Critical minerals and the clean energy transition. |
+
+---
+
+*Foundation for Planetary Action · Berlin, Germany · foundationforplanetaryaction.org*
+*Last updated: February 2026*
