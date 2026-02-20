@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<!-- Iframe embed compatibility -->
+<meta http-equiv="X-Frame-Options" content="ALLOWALL"/>
+<meta name="referrer" content="no-referrer"/>
 <title>AI's Net-Zero Challenge — From Mine to Model</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 <style>
@@ -664,7 +667,7 @@
         <text x="96" y="27" text-anchor="middle" font-size="7.5" fill="#AAAAAA" font-family="Arial,sans-serif">BY-NC</text>
         <text x="96" y="36" text-anchor="middle" font-size="6.5" fill="#666" font-family="Arial,sans-serif">4.0</text>
       </svg>
-      <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" id="cc-link">CC BY-NC 4.0</a>
+      <a href="https://creativecommons.org/licenses/by-nc/4.0/" id="cc-link">CC BY-NC 4.0</a>
       &nbsp;·&nbsp;
       <span style="color:#666">Visualisation © 2026</span>
       &nbsp;·&nbsp;
@@ -882,14 +885,99 @@ function advance() {
   });
 }
 
-// ─── INIT ───
-document.body.addEventListener('click', advance);
-document.body.addEventListener('keydown', e => {
-  if (['ArrowRight','Space','Enter'].includes(e.key)) { e.preventDefault(); advance(); }
+// ─── IFRAME-AWARE CLICK HANDLING ────────────────────────────────
+// Prevent any link clicks from bubbling up to the advance() handler
+document.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', e => e.stopPropagation());
 });
 
-// Auto-start on load
-setTimeout(() => advance(), 600);
+// Activation overlay — Gamma requires one click to "activate" the iframe
+// We absorb that first click with a visible prompt rather than wasting it
+let iframeActivated = false;
+const activationOverlay = document.createElement('div');
+activationOverlay.id = 'activation-overlay';
+activationOverlay.innerHTML = `
+  <div id="ao-inner">
+    <div id="ao-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="32" height="32">
+        <path d="M5 3l14 9-14 9V3z" fill="currentColor" opacity="0.8"/>
+      </svg>
+    </div>
+    <div id="ao-text">Click to start presentation</div>
+    <div id="ao-sub">Interactive · 8 stages · Click to advance</div>
+  </div>`;
+document.body.appendChild(activationOverlay);
+
+// Activation overlay styles injected dynamically
+const aoStyle = document.createElement('style');
+aoStyle.textContent = `
+  #activation-overlay {
+    position: fixed; inset: 0;
+    background: rgba(20,20,20,0.88);
+    backdrop-filter: blur(3px);
+    z-index: 999;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: opacity 0.5s ease;
+  }
+  #activation-overlay.hiding { opacity: 0; pointer-events: none; }
+  #ao-inner { text-align: center; }
+  #ao-icon {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: rgba(0,201,177,0.15);
+    border: 1.5px solid rgba(0,201,177,0.5);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+    color: #00C9B1;
+    animation: ao-pulse 2s ease-in-out infinite;
+  }
+  #ao-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: #F0F4FF; margin-bottom: 8px;
+  }
+  #ao-sub {
+    font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase; color: #666;
+  }
+  @keyframes ao-pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,201,177,0.3); }
+    50%      { box-shadow: 0 0 0 16px rgba(0,201,177,0); }
+  }
+`;
+document.head.appendChild(aoStyle);
+
+activationOverlay.addEventListener('click', e => {
+  e.stopPropagation();
+  iframeActivated = true;
+  activationOverlay.classList.add('hiding');
+  setTimeout(() => activationOverlay.remove(), 500);
+  // Trigger first stage after activation
+  setTimeout(() => advance(), 200);
+});
+
+document.body.addEventListener('click', e => {
+  // Ignore clicks on the CC licence link
+  if (e.target.closest('#cc-link')) return;
+  // Ignore if not yet activated
+  if (!iframeActivated) return;
+  advance();
+});
+
+document.body.addEventListener('keydown', e => {
+  if (['ArrowRight','Space','Enter'].includes(e.key)) {
+    e.preventDefault();
+    if (!iframeActivated) {
+      iframeActivated = true;
+      activationOverlay.classList.add('hiding');
+      setTimeout(() => activationOverlay.remove(), 500);
+    }
+    advance();
+  }
+});
+
+// Do NOT auto-advance on load — wait for user activation
 </script>
 </body>
 </html>
