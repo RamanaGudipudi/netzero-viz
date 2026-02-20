@@ -10,17 +10,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 <style>
   :root {
-    --bg:       #2A2A2A;
-    --bg-deep:  #1E1E1E;
-    --bg-card:  #323232;
-    --bg-card2: #2E2E2E;
+    --bg:       #0C1022;
+    --bg-deep:  #070C18;
+    --bg-card:  #111827;
+    --bg-card2: #0F1620;
     --teal:     #00C9B1;
     --teal-dim: #007A6D;
     --amber:    #F5A623;
     --red:      #E8403A;
     --white:    #F0F4FF;
     --grey:     #AAAAAA;
-    --grey-dim: #666666;
+    --grey-dim: #2E4268;
     --navy:     #1A2235;
   }
 
@@ -221,7 +221,7 @@
   }
   .hotspot .hs-title { font-family: 'Playfair Display', serif; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; }
   .hotspot .hs-cite  { font-size: 8px; color: var(--grey-dim); font-style: italic; margin-bottom: 6px; }
-  .hotspot .hs-divider { height: 1px; background: rgba(255,255,255,0.08); margin-bottom: 7px; }
+  .hotspot .hs-divider { height: 1px; background: rgba(255,255,255,0.06); margin-bottom: 7px; }
   .hotspot .hs-stat  { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 900; line-height: 1; margin-bottom: 3px; }
   .hotspot .hs-stat-sub { font-size: 9px; color: var(--grey); margin-bottom: 4px; }
   .hotspot .hs-detail { font-size: 9px; color: var(--grey); line-height: 1.4; margin-bottom: 5px; }
@@ -251,11 +251,11 @@
 
   #fog-left {
     left: 0; width: 38%;
-    background: linear-gradient(90deg, rgba(26,26,26,0.82) 0%, rgba(26,26,26,0) 100%);
+    background: linear-gradient(90deg, rgba(8,13,24,0.82) 0%, rgba(12,16,34,0) 100%);
   }
   #fog-right {
     right: 0; width: 28%;
-    background: linear-gradient(270deg, rgba(26,26,26,0.82) 0%, rgba(26,26,26,0) 100%);
+    background: linear-gradient(270deg, rgba(8,13,24,0.82) 0%, rgba(12,16,34,0) 100%);
   }
 
   /* ── KNOWN ZONE GLOW ── */
@@ -403,7 +403,7 @@
   /* Full-screen dim for narrative */
   #dim {
     position: fixed; inset: 0;
-    background: rgba(26,26,26,0.75);
+    background: rgba(8,12,24,0.82);
     z-index: 190;
     opacity: 0;
     pointer-events: none;
@@ -416,18 +416,18 @@
   #citations {
     position: fixed;
     bottom: 0; left: 0; right: 0;
-    background: rgba(18,18,18,0.97);
-    border-top: 1px solid rgba(255,255,255,0.07);
+    background: rgba(6,9,16,0.97);
+    border-top: 1px solid rgba(255,255,255,0.06);
     padding: 5px 40px;
     font-size: 7.5px;
-    color: #444;
+    color: #1E2D4A;
     z-index: 50;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
   }
-  #cite-left  { flex: 1; color: #3A3A3A; }
+  #cite-left  { flex: 1; color: #0F1A30; }
   #cite-right { flex-shrink: 0; display: flex; align-items: center; font-size: 7.5px; color: #555; }
   #cc-badge   { display: flex; align-items: center; gap: 0; }
   #cc-link    { color: #00C9B1; text-decoration: none; font-weight: 600; }
@@ -546,7 +546,7 @@
     </div>
 
     <!-- ── HOTSPOT: Critical Mineral Lock-in (U1) ── -->
-    <div class="hotspot up" id="hs-u1" style="background:rgba(28,12,10,0.95);border:1px solid rgba(232,64,58,0.4)">
+    <div class="hotspot up" id="hs-u1" style="background:rgba(20,8,7,0.97);border:1px solid rgba(232,64,58,0.4)">
       <div class="hs-bar" style="background:var(--red)"></div>
       <div class="hs-icon" style="background:rgba(232,64,58,0.2);color:var(--red)">!</div>
       <div class="hs-title" style="color:var(--red)">Critical Mineral Lock-in</div>
@@ -559,7 +559,7 @@
     </div>
 
     <!-- ── HOTSPOT: Fluorinated Gas Trap (U2) ── -->
-    <div class="hotspot up" id="hs-u2" style="background:rgba(28,20,5,0.95);border:1px solid rgba(245,166,35,0.4)">
+    <div class="hotspot up" id="hs-u2" style="background:rgba(20,14,4,0.97);border:1px solid rgba(245,166,35,0.4)">
       <div class="hs-bar" style="background:var(--amber)"></div>
       <div class="hs-icon" style="background:rgba(245,166,35,0.2);color:var(--amber)">☢</div>
       <div class="hs-title" style="color:var(--amber)">Fluorinated Gas Trap</div>
@@ -572,7 +572,7 @@
     </div>
 
     <!-- ── HOTSPOT: Emission Factor Gap (U3) ── -->
-    <div class="hotspot up" id="hs-u3" style="background:rgba(3,18,16,0.95);border:1px solid rgba(0,201,177,0.4)">
+    <div class="hotspot up" id="hs-u3" style="background:rgba(3,14,13,0.97);border:1px solid rgba(0,201,177,0.4)">
       <div class="hs-bar" style="background:var(--teal)"></div>
       <div class="hs-icon" style="background:rgba(0,201,177,0.2);color:var(--teal)">≡</div>
       <div class="hs-title" style="color:var(--teal)">Emission Factor Gap</div>
@@ -585,7 +585,7 @@
     </div>
 
     <!-- ── HOTSPOT: Fab Emissions Doubling (D1) ── -->
-    <div class="hotspot down" id="hs-d1" style="background:rgba(28,20,5,0.95);border:1px solid rgba(245,166,35,0.4)">
+    <div class="hotspot down" id="hs-d1" style="background:rgba(20,14,4,0.97);border:1px solid rgba(245,166,35,0.4)">
       <div class="hs-bar" style="background:var(--amber)"></div>
       <div class="hs-icon" style="background:rgba(245,166,35,0.2);color:var(--amber)">↑</div>
       <div class="hs-title" style="color:var(--amber)">Fab Emissions Doubling</div>
@@ -598,7 +598,7 @@
     </div>
 
     <!-- ── HOTSPOT: Scope 2 Contradiction (D2) ── -->
-    <div class="hotspot down" id="hs-d2" style="background:rgba(3,18,16,0.95);border:1px solid rgba(0,201,177,0.4)">
+    <div class="hotspot down" id="hs-d2" style="background:rgba(3,14,13,0.97);border:1px solid rgba(0,201,177,0.4)">
       <div class="hs-bar" style="background:var(--teal)"></div>
       <div class="hs-icon" style="background:rgba(0,201,177,0.2);color:var(--teal)">⇅</div>
       <div class="hs-title" style="color:var(--teal)">Scope 2 Contradiction</div>
@@ -611,7 +611,7 @@
     </div>
 
     <!-- ── HOTSPOT: Jevons + Dark Emissions (D3) ── -->
-    <div class="hotspot down" id="hs-d3" style="background:rgba(28,12,10,0.95);border:1px solid rgba(232,64,58,0.4)">
+    <div class="hotspot down" id="hs-d3" style="background:rgba(20,8,7,0.97);border:1px solid rgba(232,64,58,0.4)">
       <div class="hs-bar" style="background:var(--red)"></div>
       <div class="hs-icon" style="background:rgba(232,64,58,0.2);color:var(--red)">∞</div>
       <div class="hs-title" style="color:var(--red)">Jevons + Dark Emissions</div>
@@ -652,7 +652,7 @@
     <!-- CC BY-NC badge (inline SVG — no external request needed) -->
     <span id="cc-badge">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 42" width="90" height="32" style="vertical-align:middle;margin-right:6px">
-        <rect width="120" height="42" rx="4" fill="#1A1A1A" stroke="#444" stroke-width="1"/>
+        <rect width="120" height="42" rx="4" fill="#080D18" stroke="#1E2D4A" stroke-width="1"/>
         <!-- CC circle -->
         <circle cx="21" cy="21" r="13" fill="none" stroke="#00C9B1" stroke-width="1.5"/>
         <text x="21" y="25.5" text-anchor="middle" font-size="11" fill="#00C9B1" font-family="Arial,sans-serif" font-weight="bold">CC</text>
@@ -913,7 +913,7 @@ const aoStyle = document.createElement('style');
 aoStyle.textContent = `
   #activation-overlay {
     position: fixed; inset: 0;
-    background: rgba(20,20,20,0.88);
+    background: rgba(7,11,20,0.90);
     backdrop-filter: blur(3px);
     z-index: 999;
     display: flex; align-items: center; justify-content: center;
