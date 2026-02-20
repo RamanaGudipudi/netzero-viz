@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI's Net-Zero Challenge — From Mine to Model</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #2A2A2A;
+    --bg-deep:  #1E1E1E;
+    --bg-card:  #323232;
+    --bg-card2: #2E2E2E;
+    --teal:     #00C9B1;
+    --teal-dim: #007A6D;
+    --amber:    #F5A623;
+    --red:      #E8403A;
+    --white:    #F0F4FF;
+    --grey:     #AAAAAA;
+    --grey-dim: #666666;
+    --navy:     #1A2235;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--white);
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* ── CANVAS ── */
+  #canvas {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.4;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    padding: 18px 40px 10px;
+    border-top: 3px solid var(--teal);
+    flex-shrink: 0;
+  }
+  #eyebrow {
+    font-size: 9px;
+    letter-spacing: 3px;
+    color: var(--teal);
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  #title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(16px, 2.2vw, 26px);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+  }
+  #title span { color: var(--teal); }
+
+  /* ── LANE LABELS ROW ── */
+  #lane-labels {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 40px 0;
+    flex-shrink: 0;
+  }
+  .lane-badge {
+    font-size: 8.5px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  .lane-badge.up   { color: var(--red);   border: 1px solid rgba(232,64,58,0.4);   background: rgba(232,64,58,0.08); }
+  .lane-badge.down { color: var(--amber); border: 1px solid rgba(245,166,35,0.4); background: rgba(245,166,35,0.08); }
+  .lane-badge.visible { opacity: 1; }
+
+  /* ── MAIN DIAGRAM AREA ── */
+  #diagram {
+    flex: 1;
+    position: relative;
+    margin: 0 40px;
+    overflow: visible;
+  }
+
+  /* ── SPINE ── */
+  #spine {
+    position: absolute;
+    top: 50%;
+    left: 0; right: 0;
+    transform: translateY(-50%);
+    height: 3px;
+    background: linear-gradient(90deg, rgba(232,64,58,0.3), rgba(0,201,177,0.5), rgba(245,166,35,0.3));
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+  #spine::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: inherit;
+    filter: blur(4px);
+    opacity: 0.4;
+  }
+
+  /* ── STAGE NODES ── */
+  .stage-node {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 160px;
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 12px 14px;
+    opacity: 0;
+    transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.4s ease;
+    transform: translateY(-50%) scale(0.85);
+    z-index: 10;
+  }
+  .stage-node.active-node {
+    box-shadow: 0 0 0 2px currentColor, 0 0 30px -5px currentColor;
+  }
+  .stage-node.visible {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .stage-node .node-bar {
+    height: 3px;
+    border-radius: 2px;
+    margin-bottom: 8px;
+  }
+  .stage-node .node-icon {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+  .stage-node .node-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 3px;
+  }
+  .stage-node .node-sub {
+    font-size: 9px;
+    color: var(--grey);
+    margin-bottom: 5px;
+  }
+  .stage-node .node-scope {
+    font-size: 8px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--grey-dim);
+  }
+  .stage-node .node-status {
+    display: inline-block;
+    font-size: 7.5px;
+    letter-spacing: 1px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 2px;
+    margin-top: 4px;
+    text-transform: uppercase;
+  }
+
+  /* Stage positions (% from left of diagram) */
+  #node-1 { left: 2%;   color: var(--red); }
+  #node-2 { left: 26%;  color: var(--amber); }
+  #node-3 { left: 50%;  width: 180px; color: var(--teal); }
+  #node-4 { left: 76%;  color: var(--red); }
+
+  /* ── HOTSPOT CARDS ── */
+  .hotspot {
+    position: absolute;
+    width: 195px;
+    border-radius: 6px;
+    padding: 12px 14px;
+    opacity: 0;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    z-index: 20;
+    backdrop-filter: blur(4px);
+  }
+  .hotspot.up   { transform: translateY(20px); }
+  .hotspot.down { transform: translateY(-20px); }
+  .hotspot.visible.up   { opacity: 1; transform: translateY(0); }
+  .hotspot.visible.down { opacity: 1; transform: translateY(0); }
+
+  .hotspot .hs-bar   { height: 2px; border-radius: 1px; margin-bottom: 8px; }
+  .hotspot .hs-icon  {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .hotspot .hs-title { font-family: 'Playfair Display', serif; font-size: 11.5px; font-weight: 700; margin-bottom: 2px; }
+  .hotspot .hs-cite  { font-size: 8px; color: var(--grey-dim); font-style: italic; margin-bottom: 6px; }
+  .hotspot .hs-divider { height: 1px; background: rgba(255,255,255,0.08); margin-bottom: 7px; }
+  .hotspot .hs-stat  { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 900; line-height: 1; margin-bottom: 3px; }
+  .hotspot .hs-stat-sub { font-size: 9px; color: var(--grey); margin-bottom: 4px; }
+  .hotspot .hs-detail { font-size: 9px; color: var(--grey); line-height: 1.4; margin-bottom: 5px; }
+  .hotspot .hs-flag { font-size: 8.5px; font-style: italic; }
+
+  /* Hotspot positions */
+  /* UP cards: bottom edge aligns just above spine midpoint */
+  /* DOWN cards: top edge just below spine midpoint */
+  #hs-u1 { left: 0%;   top: 4%; }
+  #hs-u2 { left: 24%;  top: 4%; }
+  #hs-u3 { left: 47%;  top: 4%; }
+  #hs-d1 { left: 24%;  bottom: 4%; }
+  #hs-d2 { left: 47%;  bottom: 4%; }
+  #hs-d3 { left: 72%;  bottom: 4%; }
+
+  /* ── DARK FOG OVERLAYS ── */
+  .fog {
+    position: absolute;
+    top: 0; bottom: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    z-index: 5;
+    border-radius: 4px;
+  }
+  .fog.visible { opacity: 1; }
+
+  #fog-left {
+    left: 0; width: 38%;
+    background: linear-gradient(90deg, rgba(26,26,26,0.82) 0%, rgba(26,26,26,0) 100%);
+  }
+  #fog-right {
+    right: 0; width: 28%;
+    background: linear-gradient(270deg, rgba(26,26,26,0.82) 0%, rgba(26,26,26,0) 100%);
+  }
+
+  /* ── KNOWN ZONE GLOW ── */
+  #known-glow {
+    position: absolute;
+    top: 10%; bottom: 10%;
+    left: 42%; width: 32%;
+    border-radius: 8px;
+    border: 1px dashed rgba(0,201,177,0.2);
+    background: radial-gradient(ellipse at center, rgba(0,201,177,0.07) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 1s ease;
+    z-index: 3;
+  }
+
+  /* ── LANE BANDS ── */
+  .lane-band {
+    position: absolute;
+    left: 0; right: 0;
+    border-radius: 6px;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    z-index: 1;
+  }
+  #band-up {
+    top: 2%; height: 46%;
+    background: linear-gradient(90deg, rgba(232,64,58,0.08), rgba(245,166,35,0.05), rgba(0,201,177,0.04));
+    border: 1px solid rgba(232,64,58,0.1);
+  }
+  #band-down {
+    bottom: 2%; height: 46%;
+    background: linear-gradient(90deg, rgba(245,166,35,0.04), rgba(0,201,177,0.06), rgba(232,64,58,0.08));
+    border: 1px solid rgba(245,166,35,0.1);
+  }
+
+  /* ── CONNECTOR ARROWS ── */
+  .connector {
+    position: absolute;
+    top: 50%;
+    height: 2px;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    z-index: 8;
+  }
+  .connector::after {
+    content: '';
+    position: absolute;
+    right: -6px; top: -4px;
+    border: 5px solid transparent;
+  }
+  #conn-1-2 { left: 18.5%; width: 7.5%; background: linear-gradient(90deg, rgba(0,201,177,0.5), rgba(0,201,177,0.8)); }
+  #conn-1-2::after { border-left-color: rgba(0,201,177,0.8); }
+  #conn-2-3 { left: 38.5%; width: 11.5%; background: linear-gradient(90deg, rgba(0,201,177,0.5), rgba(0,201,177,0.8)); }
+  #conn-2-3::after { border-left-color: rgba(0,201,177,0.8); }
+  #conn-3-4 { left: 63%;   width: 13%; background: linear-gradient(90deg, rgba(245,166,35,0.5), rgba(245,166,35,0.8)); }
+  #conn-3-4::after { border-left-color: rgba(245,166,35,0.8); }
+
+  /* ── ZONE FOOTER ── */
+  #zone-footer {
+    display: flex;
+    gap: 8px;
+    padding: 8px 40px 12px;
+    flex-shrink: 0;
+  }
+  .zone-label {
+    flex: 1;
+    padding: 6px 10px;
+    border-radius: 4px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    text-align: center;
+  }
+  .zone-label.visible { opacity: 1; transform: translateY(0); }
+  .zone-label .zl-title { font-size: 8.5px; letter-spacing: 1.5px; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+  .zone-label .zl-sub   { font-size: 8px; }
+  .zone-dark  { background: rgba(232,64,58,0.08); border: 1px solid rgba(232,64,58,0.3); }
+  .zone-dark .zl-title  { color: var(--red); }
+  .zone-dark .zl-sub    { color: var(--grey-dim); }
+  .zone-known { background: rgba(0,201,177,0.06); border: 1px solid rgba(0,201,177,0.3); flex: 1.6; }
+  .zone-known .zl-title { color: var(--teal); }
+  .zone-known .zl-sub   { color: var(--grey-dim); }
+
+  /* ── PROGRESS INDICATORS ── */
+  #progress {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 50;
+  }
+  .pip {
+    width: 28px; height: 3px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.15);
+    transition: background 0.4s ease, width 0.4s ease;
+  }
+  .pip.done    { background: var(--grey-dim); }
+  .pip.current { background: var(--teal); width: 44px; }
+
+  /* ── STAGE COUNTER + CTA ── */
+  #stage-counter {
+    position: fixed;
+    top: 16px; right: 40px;
+    font-size: 9px; letter-spacing: 2px;
+    color: var(--grey-dim);
+    text-transform: uppercase;
+    z-index: 50;
+  }
+  #cta {
+    position: fixed;
+    bottom: 36px; right: 40px;
+    font-size: 9px; letter-spacing: 2px;
+    color: var(--teal);
+    text-transform: uppercase;
+    z-index: 50;
+    display: flex; align-items: center; gap: 6px;
+    animation: pulse-cta 2s ease-in-out infinite;
+  }
+  #cta svg { width: 14px; height: 14px; }
+  @keyframes pulse-cta {
+    0%,100% { opacity: 0.7; }
+    50%      { opacity: 1; }
+  }
+
+  /* ── STAGE NARRATIVE OVERLAY ── */
+  #narrative {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    z-index: 200;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  #narrative.show { opacity: 1; }
+  #narrative .n-stage { font-size: 9px; letter-spacing: 3px; text-transform: uppercase; color: var(--teal); margin-bottom: 8px; }
+  #narrative .n-title { font-family: 'Playfair Display', serif; font-size: clamp(24px, 4vw, 42px); font-weight: 900; color: var(--white); margin-bottom: 8px; }
+  #narrative .n-sub   { font-size: 13px; color: var(--grey); }
+
+  /* Full-screen dim for narrative */
+  #dim {
+    position: fixed; inset: 0;
+    background: rgba(26,26,26,0.75);
+    z-index: 190;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    backdrop-filter: blur(2px);
+  }
+  #dim.show { opacity: 1; }
+
+  /* ── CITATION + LICENCE FOOTER ── */
+  #citations {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(18,18,18,0.97);
+    border-top: 1px solid rgba(255,255,255,0.07);
+    padding: 5px 40px;
+    font-size: 7.5px;
+    color: #444;
+    z-index: 50;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  #cite-left  { flex: 1; color: #3A3A3A; }
+  #cite-right { flex-shrink: 0; display: flex; align-items: center; font-size: 7.5px; color: #555; }
+  #cc-badge   { display: flex; align-items: center; gap: 0; }
+  #cc-link    { color: #00C9B1; text-decoration: none; font-weight: 600; }
+  #cc-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- Stage narrative overlay -->
+<div id="dim"></div>
+<div id="narrative">
+  <div class="n-stage" id="n-stage"></div>
+  <div class="n-title" id="n-title"></div>
+  <div class="n-sub"   id="n-sub"></div>
+</div>
+
+<!-- Progress + CTA -->
+<div id="stage-counter"></div>
+<div id="progress">
+  <div class="pip" id="pip-0"></div>
+  <div class="pip" id="pip-1"></div>
+  <div class="pip" id="pip-2"></div>
+  <div class="pip" id="pip-3"></div>
+  <div class="pip" id="pip-4"></div>
+  <div class="pip" id="pip-5"></div>
+  <div class="pip" id="pip-6"></div>
+  <div class="pip" id="pip-7"></div>
+</div>
+<div id="cta">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+  Click to advance
+</div>
+
+<div id="canvas">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div id="eyebrow">The Measurement Vacuum · Foundation for Planetary Action</div>
+    <div id="title">AI's Net-Zero Challenge is a <span>Full-Stack Problem</span> — From Mine to Model</div>
+  </div>
+
+  <!-- LANE LABELS -->
+  <div id="lane-labels">
+    <div class="lane-badge up" id="badge-up">◀ Upstream Emissions (Scope 3 Upstream + Scope 1)</div>
+    <div class="lane-badge down" id="badge-down">Downstream Emissions (Scope 3.11 Enabled) ▶</div>
+  </div>
+
+  <!-- MAIN DIAGRAM -->
+  <div id="diagram">
+
+    <!-- Lane bands -->
+    <div class="lane-band" id="band-up"></div>
+    <div class="lane-band" id="band-down"></div>
+
+    <!-- Spine -->
+    <div id="spine"></div>
+
+    <!-- Known glow -->
+    <div id="known-glow"></div>
+
+    <!-- Fog -->
+    <div class="fog" id="fog-left"></div>
+    <div class="fog" id="fog-right"></div>
+
+    <!-- Connectors -->
+    <div class="connector" id="conn-1-2"></div>
+    <div class="connector" id="conn-2-3"></div>
+    <div class="connector" id="conn-3-4"></div>
+
+    <!-- ── NODE 1: Raw Materials ── -->
+    <div class="stage-node" id="node-1">
+      <div class="node-bar" style="background:var(--red)"></div>
+      <div class="node-icon" style="background:rgba(232,64,58,0.15)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#E8403A" stroke-width="2.5"><path d="M14.5 3L3 14.5l3 3L17.5 6z"/><path d="M17.5 6l3 3-9 9-3-3"/><circle cx="6" cy="18" r="2"/></svg>
+      </div>
+      <div class="node-title">Raw Materials</div>
+      <div class="node-sub">Critical Minerals &amp; REEs</div>
+      <div class="node-scope">Scope 3.1</div>
+      <div class="node-status" style="background:rgba(232,64,58,0.15);color:var(--red)">Unmeasured</div>
+    </div>
+
+    <!-- ── NODE 2: Manufacturing ── -->
+    <div class="stage-node" id="node-2">
+      <div class="node-bar" style="background:var(--amber)"></div>
+      <div class="node-icon" style="background:rgba(245,166,35,0.15)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F5A623" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="1"/><path d="M16 7V5a2 2 0 00-4 0v2"/><path d="M8 7V5a2 2 0 00-4 0v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+      </div>
+      <div class="node-title">Manufacturing</div>
+      <div class="node-sub">Semiconductor Fabs</div>
+      <div class="node-scope">Scope 1 + 3.1</div>
+      <div class="node-status" style="background:rgba(245,166,35,0.15);color:var(--amber)">Partial Data</div>
+    </div>
+
+    <!-- ── NODE 3: Electricity (wider) ── -->
+    <div class="stage-node" id="node-3">
+      <div class="node-bar" style="background:var(--teal)"></div>
+      <div class="node-icon" style="background:rgba(0,201,177,0.15)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00C9B1" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <div class="node-title">Electricity &amp; Operations</div>
+      <div class="node-sub">Data Centers · Hardware · Cooling</div>
+      <div class="node-scope">Scope 1 + Scope 2 · Scope 3.1</div>
+      <div class="node-status" style="background:rgba(0,201,177,0.12);color:var(--teal)">Visible — Contradictory</div>
+    </div>
+
+    <!-- ── NODE 4: End Use ── -->
+    <div class="stage-node" id="node-4">
+      <div class="node-bar" style="background:var(--red)"></div>
+      <div class="node-icon" style="background:rgba(232,64,58,0.15)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#E8403A" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+      </div>
+      <div class="node-title">End Use</div>
+      <div class="node-sub">AI Inference &amp; Applications</div>
+      <div class="node-scope">Scope 3.11</div>
+      <div class="node-status" style="background:rgba(232,64,58,0.15);color:var(--red)">Completely Invisible</div>
+    </div>
+
+    <!-- ── HOTSPOT: Critical Mineral Lock-in (U1) ── -->
+    <div class="hotspot up" id="hs-u1" style="background:rgba(28,12,10,0.95);border:1px solid rgba(232,64,58,0.4)">
+      <div class="hs-bar" style="background:var(--red)"></div>
+      <div class="hs-icon" style="background:rgba(232,64,58,0.2);color:var(--red)">!</div>
+      <div class="hs-title" style="color:var(--red)">Critical Mineral Lock-in</div>
+      <div class="hs-cite">IEA 2025 · FP Analytics 2025</div>
+      <div class="hs-divider"></div>
+      <div class="hs-stat" style="color:var(--white)">94%</div>
+      <div class="hs-stat-sub">REE magnet supply — China</div>
+      <div class="hs-detail">98% gallium · Cu shortfall by 2035 · AI &amp; clean energy competing for same resources</div>
+      <div class="hs-flag" style="color:var(--red)">Supply chain emissions: entirely unmeasured</div>
+    </div>
+
+    <!-- ── HOTSPOT: Fluorinated Gas Trap (U2) ── -->
+    <div class="hotspot up" id="hs-u2" style="background:rgba(28,20,5,0.95);border:1px solid rgba(245,166,35,0.4)">
+      <div class="hs-bar" style="background:var(--amber)"></div>
+      <div class="hs-icon" style="background:rgba(245,166,35,0.2);color:var(--amber)">☢</div>
+      <div class="hs-title" style="color:var(--amber)">Fluorinated Gas Trap</div>
+      <div class="hs-cite">IPCC Guidelines · Interface EU 2025</div>
+      <div class="hs-divider"></div>
+      <div class="hs-stat" style="color:var(--white)">50,000 yrs</div>
+      <div class="hs-stat-sub">CF₄ atmospheric lifetime</div>
+      <div class="hs-detail">6,630–50,000× CO₂ warming potential · ~1,600 kg CO₂eq per 2nm wafer</div>
+      <div class="hs-flag" style="color:var(--amber)">Physics constraint — not an optimisation problem</div>
+    </div>
+
+    <!-- ── HOTSPOT: Emission Factor Gap (U3) ── -->
+    <div class="hotspot up" id="hs-u3" style="background:rgba(3,18,16,0.95);border:1px solid rgba(0,201,177,0.4)">
+      <div class="hs-bar" style="background:var(--teal)"></div>
+      <div class="hs-icon" style="background:rgba(0,201,177,0.2);color:var(--teal)">≡</div>
+      <div class="hs-title" style="color:var(--teal)">Emission Factor Gap</div>
+      <div class="hs-cite">Gudipudi et al., Nature Sustainability (u.r.)</div>
+      <div class="hs-divider"></div>
+      <div class="hs-stat" style="color:var(--white)">2.6×</div>
+      <div class="hs-stat-sub">LCA database variation</div>
+      <div class="hs-detail">No factors for 3nm/2nm · HBM · chiplets · Scope 3.1 = largest hyperscaler emissions</div>
+      <div class="hs-flag" style="color:var(--teal)">Greatest accounting discretion lives here</div>
+    </div>
+
+    <!-- ── HOTSPOT: Fab Emissions Doubling (D1) ── -->
+    <div class="hotspot down" id="hs-d1" style="background:rgba(28,20,5,0.95);border:1px solid rgba(245,166,35,0.4)">
+      <div class="hs-bar" style="background:var(--amber)"></div>
+      <div class="hs-icon" style="background:rgba(245,166,35,0.2);color:var(--amber)">↑</div>
+      <div class="hs-title" style="color:var(--amber)">Fab Emissions Doubling</div>
+      <div class="hs-cite">imec 2025 · Interface EU 2025</div>
+      <div class="hs-divider"></div>
+      <div class="hs-stat" style="color:var(--white)">+77%</div>
+      <div class="hs-stat-sub">fab emissions 2015–2021</div>
+      <div class="hs-detail">Despite 22.9% intensity improvement · EU Chips Act could 4× EU fab emissions</div>
+      <div class="hs-flag" style="color:var(--amber)">Absolute growth outpaces all efficiency gains</div>
+    </div>
+
+    <!-- ── HOTSPOT: Scope 2 Contradiction (D2) ── -->
+    <div class="hotspot down" id="hs-d2" style="background:rgba(3,18,16,0.95);border:1px solid rgba(0,201,177,0.4)">
+      <div class="hs-bar" style="background:var(--teal)"></div>
+      <div class="hs-icon" style="background:rgba(0,201,177,0.2);color:var(--teal)">⇅</div>
+      <div class="hs-title" style="color:var(--teal)">Scope 2 Contradiction</div>
+      <div class="hs-cite">Microsoft ESR 2025 · Google ESR 2024</div>
+      <div class="hs-divider"></div>
+      <div class="hs-stat" style="color:var(--white)">~10 MtCO₂</div>
+      <div class="hs-stat-sub">market vs. location gap per hyperscaler</div>
+      <div class="hs-detail">−1.8% AND +23.4% simultaneously (MSFT) · 4.2–6.6 bn m³ water/yr by 2027</div>
+      <div class="hs-flag" style="color:var(--teal)">Both true — neither scientifically interpretable</div>
+    </div>
+
+    <!-- ── HOTSPOT: Jevons + Dark Emissions (D3) ── -->
+    <div class="hotspot down" id="hs-d3" style="background:rgba(28,12,10,0.95);border:1px solid rgba(232,64,58,0.4)">
+      <div class="hs-bar" style="background:var(--red)"></div>
+      <div class="hs-icon" style="background:rgba(232,64,58,0.2);color:var(--red)">∞</div>
+      <div class="hs-title" style="color:var(--red)">Jevons + Dark Emissions</div>
+      <div class="hs-cite">Luccioni et al., ACM FAccT 2025</div>
+      <div class="hs-divider"></div>
+      <div class="hs-stat" style="color:var(--white)">33× efficiency</div>
+      <div class="hs-stat-sub">per-prompt energy fall — yet +27% total</div>
+      <div class="hs-detail">Enabled emissions: no agreed methodology · Scope 2/3 boundary undefined for cloud</div>
+      <div class="hs-flag" style="color:var(--red)">Completely invisible in all current frameworks</div>
+    </div>
+
+  </div><!-- /diagram -->
+
+  <!-- ZONE FOOTER -->
+  <div id="zone-footer">
+    <div class="zone-label zone-dark" id="zl-left">
+      <div class="zl-title">Dark Zone — Data Largely Absent</div>
+      <div class="zl-sub">Measurement infrastructure does not exist</div>
+    </div>
+    <div class="zone-label zone-known" id="zl-mid">
+      <div class="zl-title">Visible Zone — Reported But Contradictory</div>
+      <div class="zl-sub">Market vs. location-based gap makes scientific comparison impossible</div>
+    </div>
+    <div class="zone-label zone-dark" id="zl-right">
+      <div class="zl-title">Dark Zone — Completely Invisible</div>
+      <div class="zl-sub">No methodology exists for enabled emissions</div>
+    </div>
+  </div>
+
+</div><!-- /canvas -->
+
+<!-- Citations + Licence footer -->
+<div id="citations">
+  <div id="cite-left">
+    Sources: IEA Energy and AI (2025) · imec.netzero (2025) · Interface EU (2025) · Microsoft ESR (2025) · Google ESR (2024) · Luccioni et al., ACM FAccT (2025) · Gudipudi et al., Nature Sustainability (under review) · IPCC GHG Guidelines
+  </div>
+  <div id="cite-right">
+    <!-- CC BY-NC badge (inline SVG — no external request needed) -->
+    <span id="cc-badge">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 42" width="90" height="32" style="vertical-align:middle;margin-right:6px">
+        <rect width="120" height="42" rx="4" fill="#1A1A1A" stroke="#444" stroke-width="1"/>
+        <!-- CC circle -->
+        <circle cx="21" cy="21" r="13" fill="none" stroke="#00C9B1" stroke-width="1.5"/>
+        <text x="21" y="25.5" text-anchor="middle" font-size="11" fill="#00C9B1" font-family="Arial,sans-serif" font-weight="bold">CC</text>
+        <!-- BY circle -->
+        <circle cx="46" cy="21" r="13" fill="none" stroke="#00C9B1" stroke-width="1.5"/>
+        <text x="46" y="25.5" text-anchor="middle" font-size="10" fill="#00C9B1" font-family="Arial,sans-serif" font-weight="bold">BY</text>
+        <!-- NC circle -->
+        <circle cx="71" cy="21" r="13" fill="none" stroke="#00C9B1" stroke-width="1.5"/>
+        <text x="71" y="25.5" text-anchor="middle" font-size="10" fill="#00C9B1" font-family="Arial,sans-serif" font-weight="bold">NC</text>
+        <!-- Label -->
+        <text x="96" y="18" text-anchor="middle" font-size="7.5" fill="#AAAAAA" font-family="Arial,sans-serif">CC</text>
+        <text x="96" y="27" text-anchor="middle" font-size="7.5" fill="#AAAAAA" font-family="Arial,sans-serif">BY-NC</text>
+        <text x="96" y="36" text-anchor="middle" font-size="6.5" fill="#666" font-family="Arial,sans-serif">4.0</text>
+      </svg>
+      <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" id="cc-link">CC BY-NC 4.0</a>
+      &nbsp;·&nbsp;
+      <span style="color:#666">Visualisation © 2026</span>
+      &nbsp;·&nbsp;
+      <span style="color:#E8403A;font-weight:600">CLARITY/COMPASS/CATALYST methodology: proprietary IP</span>
+      &nbsp;·&nbsp;
+      <span style="color:#00C9B1">Foundation for Planetary Action</span>
+    </span>
+  </div>
+</div>
+
+<script>
+// ─── STAGE DEFINITIONS ───────────────────────────────────────────
+const stages = [
+  // 0: Intro — bare spine + all nodes silhouetted
+  {
+    narrative: { stage: 'Overview', title: 'The Full Value Chain', sub: 'Click to explore each stage' },
+    show: ['spine', 'band-up', 'band-down', 'badge-up', 'badge-down'],
+    nodes: { 'node-1': false, 'node-2': false, 'node-3': false, 'node-4': false },
+    connectors: [],
+    hotspots: [],
+    fog: [],
+    glow: false,
+    zones: [],
+  },
+  // 1: Raw Materials
+  {
+    narrative: { stage: 'Stage 1 of 4', title: 'Raw Materials', sub: 'Critical minerals — entirely unmeasured' },
+    show: [],
+    nodes: { 'node-1': true,  'node-2': false, 'node-3': false, 'node-4': false },
+    connectors: [],
+    hotspots: ['hs-u1'],
+    fog: ['fog-left'],
+    glow: false,
+    zones: [],
+  },
+  // 2: Manufacturing
+  {
+    narrative: { stage: 'Stage 2 of 4', title: 'Semiconductor Manufacturing', sub: 'Physics constraints — no viable alternatives' },
+    show: [],
+    nodes: { 'node-1': true,  'node-2': true,  'node-3': false, 'node-4': false },
+    connectors: ['conn-1-2'],
+    hotspots: ['hs-u1', 'hs-u2', 'hs-d1'],
+    fog: ['fog-left'],
+    glow: false,
+    zones: [],
+  },
+  // 3: Electricity & Operations
+  {
+    narrative: { stage: 'Stage 3 of 4', title: 'Electricity & Operations', sub: 'Most visible — yet scientifically contradictory' },
+    show: [],
+    nodes: { 'node-1': true,  'node-2': true,  'node-3': true,  'node-4': false },
+    connectors: ['conn-1-2', 'conn-2-3'],
+    hotspots: ['hs-u1', 'hs-u2', 'hs-u3', 'hs-d1', 'hs-d2'],
+    fog: ['fog-left'],
+    glow: true,
+    zones: [],
+  },
+  // 4: End Use
+  {
+    narrative: { stage: 'Stage 4 of 4', title: 'End Use', sub: 'Jevons Paradox — completely invisible' },
+    show: [],
+    nodes: { 'node-1': true,  'node-2': true,  'node-3': true,  'node-4': true },
+    connectors: ['conn-1-2', 'conn-2-3', 'conn-3-4'],
+    hotspots: ['hs-u1', 'hs-u2', 'hs-u3', 'hs-d1', 'hs-d2', 'hs-d3'],
+    fog: ['fog-left', 'fog-right'],
+    glow: true,
+    zones: [],
+  },
+  // 5: Full picture — zone labels appear
+  {
+    narrative: null,
+    show: [],
+    nodes: { 'node-1': true,  'node-2': true,  'node-3': true,  'node-4': true },
+    connectors: ['conn-1-2', 'conn-2-3', 'conn-3-4'],
+    hotspots: ['hs-u1', 'hs-u2', 'hs-u3', 'hs-d1', 'hs-d2', 'hs-d3'],
+    fog: ['fog-left', 'fog-right'],
+    glow: true,
+    zones: ['zl-left', 'zl-mid', 'zl-right'],
+  },
+];
+
+let currentStage = -1;
+let narrativeTimer = null;
+let advancing = false;
+
+const allHotspots = ['hs-u1','hs-u2','hs-u3','hs-d1','hs-d2','hs-d3'];
+const allNodes    = ['node-1','node-2','node-3','node-4'];
+const allConns    = ['conn-1-2','conn-2-3','conn-3-4'];
+const allFogs     = ['fog-left','fog-right'];
+const allZones    = ['zl-left','zl-mid','zl-right'];
+const allShows    = ['spine','band-up','band-down','badge-up','badge-down'];
+
+function applyStage(idx) {
+  const s = stages[idx];
+
+  // Show static elements
+  allShows.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (s.show.includes(id) || stages.slice(0,idx+1).some(ss => ss.show.includes(id))) {
+      el.style.opacity = '1';
+      el.classList.add('visible');
+    }
+  });
+
+  // Stage 0 always shows spine & bands
+  if (idx >= 0) {
+    ['spine','band-up','band-down'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.opacity = '1';
+    });
+    ['badge-up','badge-down'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('visible');
+    });
+  }
+
+  // Nodes
+  allNodes.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const show = s.nodes[id];
+    el.classList.toggle('visible', show);
+    el.classList.toggle('active-node', show && id === Object.entries(s.nodes).reverse().find(([,v])=>v)?.[0]);
+  });
+
+  // Connectors
+  allConns.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.opacity = s.connectors.includes(id) ? '1' : '0';
+  });
+
+  // Hotspots
+  allHotspots.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('visible', s.hotspots.includes(id));
+  });
+
+  // Fog
+  allFogs.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('visible', s.fog.includes(id));
+  });
+
+  // Known glow
+  const glow = document.getElementById('known-glow');
+  if (glow) glow.style.opacity = s.glow ? '1' : '0';
+
+  // Zones
+  allZones.forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const show = s.zones.includes(id);
+    setTimeout(() => el.classList.toggle('visible', show), i * 200);
+  });
+
+  // Update progress pips
+  for (let i = 0; i < stages.length; i++) {
+    const pip = document.getElementById(`pip-${i}`);
+    if (!pip) continue;
+    pip.className = 'pip' + (i < idx ? ' done' : i === idx ? ' current' : '');
+  }
+
+  // Stage counter
+  const counter = document.getElementById('stage-counter');
+  if (counter) counter.textContent = `${idx + 1} / ${stages.length}`;
+
+  // CTA text
+  const cta = document.getElementById('cta');
+  if (cta) {
+    if (idx >= stages.length - 1) {
+      cta.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg> Restart`;
+    } else {
+      cta.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> Click to advance`;
+    }
+  }
+}
+
+function showNarrative(stageData, callback) {
+  if (!stageData.narrative) { callback(); return; }
+  const dim  = document.getElementById('dim');
+  const narr = document.getElementById('narrative');
+  document.getElementById('n-stage').textContent = stageData.narrative.stage;
+  document.getElementById('n-title').textContent = stageData.narrative.title;
+  document.getElementById('n-sub').textContent   = stageData.narrative.sub;
+  dim.classList.add('show');
+  narr.classList.add('show');
+  narrativeTimer = setTimeout(() => {
+    dim.classList.remove('show');
+    narr.classList.remove('show');
+    callback();
+  }, 1800);
+}
+
+function advance() {
+  if (advancing) return;
+  advancing = true;
+
+  // Clear any pending narrative
+  if (narrativeTimer) { clearTimeout(narrativeTimer); narrativeTimer = null; }
+  document.getElementById('dim').classList.remove('show');
+  document.getElementById('narrative').classList.remove('show');
+
+  const next = (currentStage + 1) % stages.length;
+  currentStage = next;
+
+  const stageData = stages[next];
+
+  showNarrative(stageData, () => {
+    applyStage(next);
+    setTimeout(() => { advancing = false; }, 300);
+  });
+}
+
+// ─── INIT ───
+document.body.addEventListener('click', advance);
+document.body.addEventListener('keydown', e => {
+  if (['ArrowRight','Space','Enter'].includes(e.key)) { e.preventDefault(); advance(); }
+});
+
+// Auto-start on load
+setTimeout(() => advance(), 600);
+</script>
+</body>
+</html>
